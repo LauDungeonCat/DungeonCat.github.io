@@ -23,7 +23,6 @@ export const Inicio: React.FC<InicioProps> = ({ onNavigate }) => {
     <div className="inicio-container">
       <header className="inicio-cabecera">
         <div>
-          <p className="seccion-etiqueta">Inicio</p>
           <h1 className="page-title">Bienvenid@ a la Comunidad</h1>
           <p className="inicio-subtitulo">
             Encuentra partidas de rol, organiza tus horarios y gestiona tus campañas en un solo lugar.

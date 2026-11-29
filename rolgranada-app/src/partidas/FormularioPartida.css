@@ -28,14 +28,6 @@
 	margin-bottom: 1.25rem;
 }
 
-.crear-campana-header .seccion-etiqueta {
-	margin: 0 0 0.4rem;
-	color: var(--color-brand-header);
-	font-size: 0.78rem;
-	font-weight: 700;
-	text-transform: uppercase;
-}
-
 .crear-campana-header h2 {
 	margin: 0;
 	font-family: Georgia, "Times New Roman", serif;

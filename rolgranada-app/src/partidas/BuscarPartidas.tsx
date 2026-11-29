@@ -61,7 +61,6 @@ export default function BuscarPartidas({
     <section className="buscar-partidas" aria-labelledby="buscar-partidas-titulo">
       <header className="buscar-partidas-cabecera">
         <div>
-          <p className="seccion-etiqueta">Partidas</p>
           <h1 className="page-title" id="buscar-partidas-titulo">Buscar Partidas</h1>
           <p>Explora las campañas/aventuras y únete a las que sigan abiertas.</p>
           <button className="crear-campana-trigger" type="button" onClick={() => usuario ? setCrearAbierto(true) : requestLogin()}>

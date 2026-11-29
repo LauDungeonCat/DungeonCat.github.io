@@ -9,7 +9,6 @@ export default function Contacto() {
       <section className="contact-page" aria-labelledby="contact-title">
         <div className="contact-left-column">
           <div className="contact-identity">
-            <p className="contact-eyebrow">Contacto</p>
             <h1 id="contact-title">Dungeon Cat</h1>
             <p className="contact-name">Laura R.A</p>
             <p className="contact-role">

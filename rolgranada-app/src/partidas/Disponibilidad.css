@@ -24,16 +24,6 @@
 	margin-bottom: 1.5rem;
 }
 
-.disponibilidad-heading .seccion-etiqueta,
-.quick-fill-dialog .seccion-etiqueta {
-	margin: 0 0 0.4rem;
-	color: var(--color-brand-header);
-	font-size: 0.78rem;
-	font-weight: 700;
-	letter-spacing: 0.1em;
-	text-transform: uppercase;
-}
-
 .disponibilidad-heading > div > p:last-child {
 	margin-top: 0.55rem;
 	color: var(--text-secondary);

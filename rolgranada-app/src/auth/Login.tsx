@@ -56,7 +56,6 @@ export default function Login() {
 	return (
 		<div className="auth-modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) dismissLogin(); }}>
 			<section className="auth-panel" role="dialog" aria-modal="true" aria-labelledby="auth-title">
-				<p className="seccion-etiqueta">Rol Granada</p>
 				<button type="button" className="auth-close" aria-label="Cerrar inicio de sesión" onClick={dismissLogin}>×</button>
 				<h1 id="auth-title">{recoveryMode ? "Nueva contraseña" : modo === "registro" ? "Crear cuenta" : modo === "recuperar" ? "Restablecer contraseña" : "Inicia sesión"}</h1>
 				<p>{recoveryMode ? "Elige una nueva contraseña para tu cuenta." : "Accede para guardar tu disponibilidad y gestionar tus partidas."}</p>

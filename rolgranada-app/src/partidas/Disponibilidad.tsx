@@ -256,7 +256,6 @@ export default function Disponibilidad() {
 		<section className="disponibilidad-page" aria-labelledby="disponibilidad-title">
 			<header className="disponibilidad-heading">
 				<div>
-					<p className="seccion-etiqueta">Partidas</p>
 					<h1 className="page-title" id="disponibilidad-title">Disponibilidad</h1>
 					<p>Indica cuándo te viene bien jugar. Pulsa cada franja para cambiar su estado. Con Relleno Rápido lo rellenas entero en un momento. El mes siguiente se abre por defecto durante los últimos tres días del mes, pero puedes adelantarte con «Planificar el mes siguiente».</p>
 				</div>
@@ -367,7 +366,6 @@ export default function Disponibilidad() {
 					<section className="quick-fill-dialog" role="dialog" aria-modal="true" aria-labelledby="quick-fill-title">
 						<div className="quick-fill-dialog-header">
 							<div>
-								<p className="seccion-etiqueta">Automatiza tu calendario</p>
 								<h2 className="section-title" id="quick-fill-title">Relleno Rápido</h2>
 							</div>
 							<button className="quick-fill-close" type="button" onClick={() => setModalAbierto(false)} aria-label="Cerrar">×</button>

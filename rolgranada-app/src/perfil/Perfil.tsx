@@ -615,7 +615,6 @@ export default function Perfil() {
           <section className="crear-campana-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-cerrar-sesion-titulo">
             <header className="crear-campana-header">
               <div>
-                <p className="seccion-etiqueta" style={{ color: "#a8131a" }}>Atención</p>
                 <h2 id="modal-cerrar-sesion-titulo">Cerrar sesión</h2>
               </div>
               <button type="button" className="crear-campana-cerrar" onClick={() => setMostrarModalCerrarSesion(false)}>×</button>
@@ -655,7 +654,6 @@ export default function Perfil() {
           >
             <header className="crear-campana-header">
               <div>
-                <p className="seccion-etiqueta">Perfil</p>
                 <h2 id="perfil-editor-imagen-titulo">Cambiar Imagen</h2>
               </div>
               <button type="button" className="crear-campana-cerrar" onClick={() => cerrarEditorImagen(false)} aria-label="Cerrar editor de imagen">×</button>
@@ -701,7 +699,6 @@ export default function Perfil() {
           >
             <header className="crear-campana-header">
               <div>
-                <p className="seccion-etiqueta">Perfil</p>
                 <h2 id="perfil-recorte-titulo">Ajustar imagen</h2>
               </div>
               <button type="button" className="crear-campana-cerrar" onClick={() => cerrarEditorEncuadre(false)} aria-label="Cerrar editor de imagen">×</button>

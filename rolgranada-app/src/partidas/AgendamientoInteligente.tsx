@@ -147,7 +147,7 @@ export default function AgendamientoInteligente({ partida, onClose }: { partida:
 		<div className="agendamiento-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
 			<section className="agendamiento-dialog" role="dialog" aria-modal="true" aria-labelledby="agendamiento-title">
 				<header className="agendamiento-header">
-					<div><p className="seccion-etiqueta">Planificación de sesiones</p><h2 id="agendamiento-title">{partida.titulo}</h2></div>
+					<div><h2 id="agendamiento-title">{partida.titulo}</h2></div>
 					<button className="agendamiento-cerrar" type="button" onClick={onClose} aria-label="Cerrar">×</button>
 				</header>
 				{jugadoresFaltantes > 0 && <p className="agendamiento-aviso">La partida no está llena (faltan {jugadoresFaltantes} jugadores).</p>}

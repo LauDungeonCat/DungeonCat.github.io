@@ -32,11 +32,6 @@
 	border: 2px solid var(--border-neobrutal);
 }
 
-.auth-panel .seccion-etiqueta {
-	margin-bottom: 0.5rem;
-	color: var(--color-brand-header);
-}
-
 .auth-panel h1 {
 	color: var(--text-primary);
 	font-family: Georgia, "Times New Roman", serif;
@@ -44,7 +39,7 @@
 	line-height: 1.1;
 }
 
-.auth-panel > p:not(.seccion-etiqueta, .auth-error) {
+.auth-panel > p:not(.auth-error) {
 	margin-top: 0.75rem;
 	color: var(--text-secondary);
 	line-height: 1.5;

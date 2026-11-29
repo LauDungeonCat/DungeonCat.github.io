@@ -34,15 +34,6 @@
   font-size: 0.95rem;
 }
 
-.seccion-etiqueta {
-  margin: 0 0 0.5rem;
-  color: var(--color-brand);
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
 .seccion-separador {
   margin-top: 2rem;
 }

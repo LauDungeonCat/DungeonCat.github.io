@@ -363,7 +363,6 @@ export default function EventosComunidad({ partidas }: EventosComunidadProps) {
           <section className="inicio-evento-modal" role="dialog" aria-modal="true" aria-labelledby="inicio-evento-mesas-titulo">
             <header className="inicio-evento-modal-header">
               <div>
-                <p className="seccion-etiqueta">Mesas del evento</p>
                 <h2 id="inicio-evento-mesas-titulo">{eventoConMesasAbierto.titulo}</h2>
               </div>
               <button type="button" className="crear-campana-cerrar" onClick={cerrarMesas} aria-label="Cerrar mesas del evento">×</button>

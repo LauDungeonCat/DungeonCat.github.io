@@ -93,7 +93,6 @@ export default function FormularioPartida({ partidaAEditar, onClose }: Formulari
         <section className="crear-campana-dialog" role="dialog" aria-modal="true" aria-labelledby="eliminar-campana-titulo">
           <header className="crear-campana-header">
             <div>
-              <p className="seccion-etiqueta" style={{ color: "#a8131a" }}>Atención</p>
               <h2 id="eliminar-campana-titulo">Eliminar partida</h2>
             </div>
             <button type="button" className="crear-campana-cerrar" onClick={() => setConfirmarEliminacion(false)} disabled={guardando}>×</button>
@@ -123,7 +122,6 @@ export default function FormularioPartida({ partidaAEditar, onClose }: Formulari
       <section className="crear-campana-dialog" role="dialog" aria-modal="true" aria-labelledby="crear-campana-titulo">
         <header className="crear-campana-header">
           <div>
-            <p className="seccion-etiqueta">Campaña</p>
             <h2 id="crear-campana-titulo">{partidaAEditar ? "Editar campaña" : "Crear campaña"}</h2>
           </div>
           <button type="button" className="crear-campana-cerrar" onClick={onClose}>×</button>

@@ -16,10 +16,6 @@
 	border-bottom: 1px solid var(--input-border);
 }
 
-.calendario-cabecera .seccion-etiqueta {
-	margin-bottom: 0.35rem;
-}
-
 .calendario-cabecera .section-title {
 	margin: 0;
 	color: var(--text-primary);

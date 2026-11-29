@@ -238,7 +238,6 @@ export default function MisPartidas() {
         <section className="mis-partidas" aria-labelledby="mis-partidas-titulo">
             <div className="mis-partidas-cabecera">
                 <div>
-                    <p className="seccion-etiqueta">Partidas</p>
                     <h1 className="page-title">Mis Partidas</h1>
                     <p>Campañas que estás preparando o siguiendo.</p>
                 </div>

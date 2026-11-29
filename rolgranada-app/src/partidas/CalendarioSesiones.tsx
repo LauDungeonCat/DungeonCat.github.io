@@ -79,7 +79,6 @@ export default function CalendarioSesiones({ sesiones }: CalendarioSesionesProps
         <section className="calendario-sesiones" aria-labelledby="calendario-titulo">
             <div className="calendario-cabecera">
                 <div>
-                    <p className="seccion-etiqueta">Agenda</p>
                     <h2 className="section-title" id="calendario-titulo">Próximas sesiones</h2>
                 </div>
                 <div className="calendario-navegacion">
