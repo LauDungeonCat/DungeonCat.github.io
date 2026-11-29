@@ -37,6 +37,7 @@ const RAZAS: Record<string, Formula> = {
 const SIMBOLOS_ATTR: Record<AttrKey, string> = {
   fue: '✠', alm: '🙪', des: '⇋', int: '⟡', per: '⌖', pro: '☍',
 };
+const SIMBOLOS_TIRADA: Record<AttrKey, string> = { ...SIMBOLOS_ATTR, pro: 'ᛝ' };
 const ATRIBUTOS: { key: AttrKey; sym: string }[] = [
   { key: 'fue', sym: SIMBOLOS_ATTR.fue }, { key: 'alm', sym: SIMBOLOS_ATTR.alm },
   { key: 'des', sym: SIMBOLOS_ATTR.des }, { key: 'int', sym: SIMBOLOS_ATTR.int },
@@ -73,7 +74,7 @@ const HAB_DER = [
   ...hab('pro', ['afinidad', 'Afinidad'], ['influencia', 'Influencia']),
 ];
 
-const SALVACIONES: [string, AttrKey, AttrKey][] = [['⇋ Reflejos ⌖', 'des', 'per'], ['✠ Aguante 🙪', 'fue', 'alm'], ['⟡ Voluntad ☍', 'int', 'pro']];
+const SALVACIONES: [string, AttrKey, AttrKey][] = [['⇋ Reflejos ⌖', 'des', 'per'], ['✠ Aguante 🙪', 'fue', 'alm'], ['⟡ Voluntad ᛝ', 'int', 'pro']];
 const CORE = [['creencia', 'Creencia'], ['objetivo', 'Objetivo'], ['rasgo', 'Rasgo'], ['exasperacion', 'Exasperación']] as const;
 
 /** Daño por defecto según el tamaño (T) del arma: 0 → 1, 1 → 1d4, 2 → 1d6 ... 6 → 1d20. */
@@ -366,7 +367,7 @@ export default function WotfFicha({ inicial, onChange, experimental = false }: {
           : `Objetivo ${label}: 20 − ${stats.map((stat) => `${NOMBRES_ATTR[stat]} ${atributos[stat]}`).join(' − ')}`}${competencia ? ' − 2 por competencia' : ''}`}
       >
         <span className="roll-name">
-          {editableStat && <span className="sym roll-stat-symbol" aria-hidden="true">{SIMBOLOS_ATTR[editableStat]}</span>}
+          {editableStat && <span className="sym roll-stat-symbol" aria-hidden="true">{SIMBOLOS_TIRADA[editableStat]}</span>}
           {label}
         </span>
         {editableStat ? (
@@ -382,7 +383,7 @@ export default function WotfFicha({ inicial, onChange, experimental = false }: {
             {stats.map((stat, index) => (
               <span className="roll-source-group" key={stat}>
                 <span className="roll-source">
-                  <span className="sym roll-source-symbol" aria-hidden="true">{SIMBOLOS_ATTR[stat]}</span>
+                  <span className="sym roll-source-symbol" aria-hidden="true">{SIMBOLOS_TIRADA[stat]}</span>
                   {NOMBRES_ATTR[stat]}
                 </span>
                 {index < stats.length - 1 && <span className="roll-join" aria-hidden="true">+</span>}
