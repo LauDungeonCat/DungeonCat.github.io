@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import WotfFicha from './WotfFicha';
+import WotfFicha, { FotoPersonaje } from './WotfFicha';
 import { borrarFicha, cargarFicha, crearFicha, guardarFicha, listarFichas } from './fichasApi';
 import type { Resumen } from './fichasApi';
 import type { FichaData } from './wotfTipos';
@@ -22,6 +22,7 @@ function Editor({ sb, id, inicial, updatedAt, onSalir, onRecargar }: {
   sb: SupabaseClient; id: string; inicial: FichaData; updatedAt: string; onSalir: () => void; onRecargar: () => void;
 }) {
   const [estado, setEstado] = useState<Estado>('guardado');
+  const [experimental, setExperimental] = useState(true);
   const ultimo = useRef(updatedAt);                       // updated_at de la última versión que conocemos
   const pendiente = useRef<FichaData | null>(null);       // cambios aún sin enviar
   const conflicto = useRef(false);
@@ -79,11 +80,14 @@ function Editor({ sb, id, inicial, updatedAt, onSalir, onRecargar }: {
     <div className="wotf-app">
       <div className="wotf-topbar">
         <button className="wotf-btn" onClick={async () => { await volcar(); onSalir(); }}>← Mis personajes</button>
+        <button className="wotf-btn" onClick={() => setExperimental((actual) => !actual)}>
+          {experimental ? 'Ficha antigua' : '← Ficha normal'}
+        </button>
         <span className={`wotf-estado is-${estado}`} role="status">{ESTADOS[estado]}</span>
         {estado === 'error' && <button className="wotf-btn" onClick={() => void volcar()}>Reintentar</button>}
         {estado === 'conflicto' && <button className="wotf-btn" onClick={onRecargar}>Recargar ficha</button>}
       </div>
-      <WotfFicha inicial={inicial} onChange={programar} />
+      <WotfFicha inicial={inicial} onChange={programar} experimental={experimental} />
     </div>
   );
 }
@@ -144,8 +148,11 @@ export default function WotfPersonajes({ supabase }: { supabase: SupabaseClient 
             {lista.map((r) => (
               <article key={r.id} className="pj-card">
                 <button className="pj-open" onClick={() => void abrir(r.id)} disabled={ocupado}>
-                  <span className="pj-nombre">{r.nombre || 'Sin nombre'}</span>
-                  <span className="pj-sub">{[r.clase, r.raza !== 'Ninguna' ? r.raza : '', `Nivel ${r.nivel}`].filter(Boolean).join(' · ')}</span>
+                  <FotoPersonaje key={r.fotoUrl ?? ''} url={r.fotoUrl ?? ''} alt="" className="pj-photo" emptyText="Sin foto" position={r.fotoPosicion} />
+                  <span className="pj-open-info">
+                    <span className="pj-nombre">{r.nombre || 'Sin nombre'}</span>
+                    <span className="pj-sub">{[r.clase, r.raza !== 'Ninguna' ? r.raza : '', `Nivel ${r.nivel}`].filter(Boolean).join(' · ')}</span>
+                  </span>
                 </button>
                 <button className="pj-del" title="Borrar personaje" aria-label={`Borrar ${r.nombre || 'personaje'}`} onClick={() => void borrar(r)}>✕</button>
               </article>

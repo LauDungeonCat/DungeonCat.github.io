@@ -88,11 +88,39 @@
 }
 
 .footer-bottom {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     max-width: 1000px;
     margin: 1.5rem auto 0 auto;
+    min-height: 2rem;
+    padding: 0 12rem;
     text-align: center;
     font-size: 0.85rem;
     opacity: 0.8;
+}
+
+.footer-bottom p {
+    margin: 0;
+}
+
+.footer-project-link {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    color: inherit;
+    font-size: 0.68rem;
+    text-decoration: none;
+    opacity: 0.45;
+    transition: opacity 0.15s ease;
+}
+
+.footer-project-link:hover,
+.footer-project-link:focus-visible {
+    opacity: 1;
+    text-decoration: underline;
 }
 
 /* Responsive para pantallas pequeñas */
@@ -104,6 +132,17 @@
     
     .footer-links {
         grid-template-columns: 1fr;
+    }
+
+    .footer-bottom {
+        padding: 0 0 1.4rem;
+    }
+
+    .footer-project-link {
+        top: auto;
+        right: 0;
+        bottom: 0;
+        transform: none;
     }
 }
 

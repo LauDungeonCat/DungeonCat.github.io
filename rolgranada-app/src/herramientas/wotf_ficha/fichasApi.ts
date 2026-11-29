@@ -1,11 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { SCHEMA_VERSION, fichaVacia, normalizar } from './wotfTipos';
-import type { FichaData } from './wotfTipos';
+import type { FichaData, FotoPosicion } from './wotfTipos';
 
 const TABLA = 'fichas';
 
 /** Lo justo para pintar la lista de personajes (sin cargar toda la ficha). */
-export interface Resumen { id: string; nombre: string; clase: string; raza: string; nivel: number; updated_at: string }
+export interface Resumen { id: string; nombre: string; clase: string; raza: string; nivel: number; updated_at: string; fotoUrl: string | null; fotoPosicion: FotoPosicion | null }
 
 const columnas = (d: FichaData) => ({
   nombre: d.nombre, clase: d.clase, raza: d.raza, nivel: Math.round(d.nivel) || 0,
@@ -13,7 +13,7 @@ const columnas = (d: FichaData) => ({
 });
 
 export async function listarFichas(sb: SupabaseClient): Promise<Resumen[]> {
-  const { data, error } = await sb.from(TABLA).select('id, nombre, clase, raza, nivel, updated_at').order('updated_at', { ascending: false });
+  const { data, error } = await sb.from(TABLA).select('id, nombre, clase, raza, nivel, updated_at, fotoUrl:data->>fotoUrl, fotoPosicion:data->fotoPosicion').order('updated_at', { ascending: false });
   if (error) throw error;
   return data as Resumen[];
 }

@@ -139,7 +139,10 @@ function AplicacionAutenticada() {
         </Suspense>
       </main>
       {esWillOfTheForge ? (
-        <footer className="wotf-site-footer">Will of the Forge · Pre-alfa semi abierta</footer>
+        <footer className="wotf-site-footer">
+          <span>Will of the Forge · Pre-alfa semi abierta</span>
+          <a className="wotf-footer-switch" href="#/inicio">Ir a Rol Granada</a>
+        </footer>
       ) : <Footer />}
       <Login />
     </div>

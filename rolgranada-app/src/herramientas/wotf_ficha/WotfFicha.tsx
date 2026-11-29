@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { Dispatch, DragEvent, ReactNode, SetStateAction } from 'react';
+import type { Dispatch, DragEvent, KeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode, SetStateAction } from 'react';
 import { armaVacia } from './wotfTipos';
-import type { Arma, AttrKey, FichaData, Item } from './wotfTipos';
+import type { Arma, AttrKey, FichaData, FotoPosicion, Item } from './wotfTipos';
 import './WotfFicha.css';
 
 type Grupo = 'equipada' | 'banco';
@@ -16,6 +16,7 @@ interface Formula {
    ========================================================================== */
 
 const mitad = (n: number) => Math.floor(n / 2);
+const FOTO_CENTRADA: FotoPosicion = { x: 50, y: 50, zoom: 100 };
 
 /** Recurso de casting según la clase. */
 const CLASES: Record<string, string> = {
@@ -33,10 +34,31 @@ const RAZAS: Record<string, Formula> = {
 };
 
 /** Atributos en el orden en que se muestran (dos columnas). */
+const SIMBOLOS_ATTR: Record<AttrKey, string> = {
+  fue: '✠', alm: '🙪', des: '⇋', int: '⟡', per: '⌖', pro: '☍',
+};
 const ATRIBUTOS: { key: AttrKey; sym: string }[] = [
-  { key: 'fue', sym: '✠' }, { key: 'alm', sym: '🙪' },
-  { key: 'des', sym: '⇋' }, { key: 'int', sym: '⟡' },
-  { key: 'per', sym: '⌖' }, { key: 'pro', sym: '☍' },
+  { key: 'fue', sym: SIMBOLOS_ATTR.fue }, { key: 'alm', sym: SIMBOLOS_ATTR.alm },
+  { key: 'des', sym: SIMBOLOS_ATTR.des }, { key: 'int', sym: SIMBOLOS_ATTR.int },
+  { key: 'per', sym: SIMBOLOS_ATTR.per }, { key: 'pro', sym: SIMBOLOS_ATTR.pro },
+];
+
+const NOMBRES_ATTR: Record<AttrKey, string> = {
+  fue: 'FUE', des: 'DES', per: 'PER', int: 'INT', pro: 'VOL', alm: 'FE',
+};
+const TIRADAS_STATS: AttrKey[] = ['fue', 'alm', 'des', 'int', 'per', 'pro'];
+const TIRADAS_REACCIONES: { key: string; label: string; stats: [AttrKey, AttrKey] }[] = [
+  { key: 'aguante', label: 'Aguante', stats: ['fue', 'pro'] },
+  { key: 'reflejos', label: 'Reflejos', stats: ['des', 'per'] },
+  { key: 'temple', label: 'Temple', stats: ['alm', 'int'] },
+];
+const TIRADAS_HABILIDADES: { key: string; label: string; stats: [AttrKey, AttrKey] }[] = [
+  { key: 'mele', label: 'Melé', stats: ['fue', 'des'] },
+  { key: 'distancia', label: 'Distancia', stats: ['fue', 'per'] },
+  { key: 'natural', label: 'Intuición', stats: ['per', 'int'] },
+  { key: 'influencia', label: 'Influencia', stats: ['int', 'pro'] },
+  { key: 'forja', label: 'Forja', stats: ['pro', 'alm'] },
+  { key: 'sigilo', label: 'Ocultar', stats: ['des', 'alm'] },
 ];
 
 const hab = (attr: AttrKey, ...items: [string, string][]) => items.map(([key, label]) => ({ key, label, attr }));
@@ -130,11 +152,45 @@ const Campo = ({ label, className = '', children }: { label: string; className?:
   <label className={`h-field ${className}`}><span className="h-label">{label}</span>{children}</label>
 );
 
+export function FotoPersonaje({ url, alt, className, emptyText, position }: {
+  url?: string | null; alt: string; className: string; emptyText: string; position?: FotoPosicion | null;
+}) {
+  const [error, setError] = useState(false);
+  const urlNormalizada = typeof url === 'string' ? url.trim() : '';
+
+  if (!urlNormalizada) {
+    return <div className={`foto-placeholder ${className}`} role="img" aria-label={emptyText}>{emptyText}</div>;
+  }
+  if (error) {
+    return <div className={`foto-placeholder ${className} is-error`} role="img" aria-label="No se pudo cargar la foto">No se pudo cargar la foto</div>;
+  }
+  const encuadre = position ?? FOTO_CENTRADA;
+  return (
+    <div className={`foto-frame ${className}`}>
+      <img
+        src={urlNormalizada}
+        alt={alt}
+        loading="lazy"
+        decoding="async"
+        referrerPolicy="no-referrer"
+        onError={() => setError(true)}
+        style={{
+          objectPosition: `${encuadre.x}% ${encuadre.y}%`,
+          transform: `scale(${encuadre.zoom / 100})`,
+          transformOrigin: `${encuadre.x}% ${encuadre.y}%`,
+        }}
+      />
+    </div>
+  );
+}
+
 /* ==========================================================================
    Ficha
    ========================================================================== */
 
-export default function WotfFicha({ inicial, onChange }: { inicial: FichaData; onChange?: (d: FichaData) => void }) {
+export default function WotfFicha({ inicial, onChange, experimental = false }: {
+  inicial: FichaData; onChange?: (d: FichaData) => void; experimental?: boolean;
+}) {
   const [f, setF] = useState(inicial);
   useEffect(() => { if (f !== inicial) onChange?.(f); }, [f]); // avisa de cada cambio (para guardarlo)
 
@@ -163,13 +219,122 @@ export default function WotfFicha({ inicial, onChange }: { inicial: FichaData; o
   const [limite, setLimite] = campo('limite'); // null = 3
   const [casting, setCasting] = campo('casting');
   const [notas, setNotas] = campo('notas');
+  const [diario, setDiario] = campo('diario');
   const [core, setCore] = campo('core');
+  const [fotoUrl, setFotoUrl] = campo('fotoUrl');
+  const [fotoPosicion, setFotoPosicion] = campo('fotoPosicion');
+  const posicionFotoActual = fotoPosicion ?? FOTO_CENTRADA;
+  const [fotoEditorAbierto, setFotoEditorAbierto] = useState(false);
+  const [fotoAjusteAbierto, setFotoAjusteAbierto] = useState(false);
+  const [fotoUrlTemporal, setFotoUrlTemporal] = useState('');
+  const [fotoPosicionTemporal, setFotoPosicionTemporal] = useState<FotoPosicion>(FOTO_CENTRADA);
+  const posicionFotoTemporalActual = fotoPosicionTemporal ?? FOTO_CENTRADA;
+  const [fotoErrorAjuste, setFotoErrorAjuste] = useState(false);
+  const arrastreFoto = useRef<{ pointerId: number; x: number; y: number } | null>(null);
+  const visorFotoRef = useRef<HTMLDivElement | null>(null);
   const [drag, setDrag] = useState<Pos | null>(null);
   const [over, setOver] = useState<Pos | null>(null);
+
+  function abrirEditorFoto() {
+    setFotoUrlTemporal(fotoUrl);
+    setFotoEditorAbierto(true);
+  }
+
+  function cerrarEditorFoto(aplicar: boolean) {
+    if (aplicar) {
+      const url = fotoUrlTemporal.trim();
+      if (url !== fotoUrl) {
+        setFotoUrl(url);
+        setFotoPosicion({ ...FOTO_CENTRADA });
+      }
+    }
+    setFotoEditorAbierto(false);
+  }
+
+  function abrirAjusteFoto() {
+    const url = fotoUrlTemporal.trim();
+    if (!url) return;
+    const nuevaFoto = url !== fotoUrl;
+    if (nuevaFoto) {
+      setFotoUrl(url);
+      setFotoPosicion({ ...FOTO_CENTRADA });
+    }
+    setFotoPosicionTemporal(nuevaFoto ? FOTO_CENTRADA : posicionFotoActual);
+    setFotoErrorAjuste(false);
+    setFotoEditorAbierto(false);
+    setFotoAjusteAbierto(true);
+  }
+
+  function cerrarAjusteFoto(aplicar: boolean) {
+    if (aplicar && !fotoErrorAjuste) setFotoPosicion({ ...posicionFotoTemporalActual });
+    arrastreFoto.current = null;
+    setFotoAjusteAbierto(false);
+  }
+
+  function iniciarArrastreFoto(event: ReactPointerEvent<HTMLDivElement>) {
+    if (event.button !== 0 || !event.isPrimary) return;
+    event.preventDefault();
+    arrastreFoto.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+  }
+
+  function ajustarFotoTeclado(event: KeyboardEvent<HTMLDivElement>) {
+    const cambios: Record<string, () => void> = {
+      ArrowLeft: () => setFotoPosicionTemporal((actual) => ({ ...actual, x: Math.min(100, actual.x + 2) })),
+      ArrowRight: () => setFotoPosicionTemporal((actual) => ({ ...actual, x: Math.max(0, actual.x - 2) })),
+      ArrowUp: () => setFotoPosicionTemporal((actual) => ({ ...actual, y: Math.min(100, actual.y + 2) })),
+      ArrowDown: () => setFotoPosicionTemporal((actual) => ({ ...actual, y: Math.max(0, actual.y - 2) })),
+    };
+    const ajustar = cambios[event.key];
+    if (ajustar) {
+      event.preventDefault();
+      ajustar();
+    }
+  }
+
+  useEffect(() => {
+    const visor = fotoAjusteAbierto ? visorFotoRef.current : null;
+    if (!visor) return;
+    const moverFoto = (event: globalThis.PointerEvent) => {
+      const posicionArrastre = arrastreFoto.current;
+      if (!posicionArrastre || posicionArrastre.pointerId !== event.pointerId) return;
+      const limites = visor.getBoundingClientRect();
+      const cambioX = ((event.clientX - posicionArrastre.x) / limites.width) * 100;
+      const cambioY = ((event.clientY - posicionArrastre.y) / limites.height) * 100;
+      setFotoPosicionTemporal((actual) => ({
+        ...actual,
+        x: Math.min(100, Math.max(0, actual.x - cambioX)),
+        y: Math.min(100, Math.max(0, actual.y - cambioY)),
+      }));
+      posicionArrastre.x = event.clientX;
+      posicionArrastre.y = event.clientY;
+    };
+    const finalizarArrastre = (event: globalThis.PointerEvent) => {
+      if (arrastreFoto.current?.pointerId === event.pointerId) arrastreFoto.current = null;
+    };
+    const ajustarZoom = (event: globalThis.WheelEvent) => {
+      event.preventDefault();
+      setFotoPosicionTemporal((actual) => ({
+        ...actual,
+        zoom: Math.min(300, Math.max(100, actual.zoom + (event.deltaY < 0 ? 10 : -10))),
+      }));
+    };
+    window.addEventListener('pointermove', moverFoto);
+    window.addEventListener('pointerup', finalizarArrastre);
+    window.addEventListener('pointercancel', finalizarArrastre);
+    visor.addEventListener('wheel', ajustarZoom, { passive: false });
+    return () => {
+      arrastreFoto.current = null;
+      window.removeEventListener('pointermove', moverFoto);
+      window.removeEventListener('pointerup', finalizarArrastre);
+      window.removeEventListener('pointercancel', finalizarArrastre);
+      visor.removeEventListener('wheel', ajustarZoom);
+    };
+  }, [fotoAjusteAbierto]);
 
   /* ---------- Cálculos derivados ---------- */
   const F = RAZAS[f.raza] ?? RAZAS.Ninguna;
   const recurso = CLASES[f.clase] ?? 'Recursos';
+  const voluntad = atributos.pro;
   const rapidezBase = 5 + Math.floor(atributos.des / 2);
   const invMax = 6 + atributos.fue + invBonus;
   const slotsArmas = suma(armas.map((a) => a.t));
@@ -177,10 +342,71 @@ export default function WotfFicha({ inicial, onChange }: { inicial: FichaData; o
   const invLleno = totalSlots > invMax;
 
   const vitales = [
-    { sym: '❤', label: 'Vida', val: vidaActual, set: setVidaActual, max: F.vida(atributos.fue, atributos.pro, nivel), txt: F.vidaTxt, extra: null },
-    { sym: '⛉', label: 'WP', val: wpActual, set: setWpActual, max: F.wp(atributos.pro, atributos.fue, armaduraSlots), txt: F.wpTxt,
-      extra: <span className="armadura-tag">+{armaduraSlots} Arm.</span> },
+    { sym: '❤', label: 'Vida', val: vidaActual, set: setVidaActual, max: F.vida(atributos.fue, voluntad, nivel), txt: experimental ? F.vidaTxt.replaceAll('PRO', 'VOL') : F.vidaTxt },
+    { sym: '⛉', label: 'WP', val: wpActual, set: setWpActual, max: F.wp(voluntad, atributos.fue, armaduraSlots), txt: experimental ? F.wpTxt.replaceAll('PRO', 'VOL') : F.wpTxt,
+    },
   ];
+
+  const renderTirada = (key: string, label: string, stats: AttrKey[], editableStat?: AttrKey, reaction = false) => {
+    const competenciaKey = `experimental_${key}`;
+    const competencia = !reaction && !!competencias[competenciaKey];
+    const base = editableStat
+      ? 20 - atributos[editableStat] * 2
+      : 20 - suma(stats.map((stat) => atributos[stat]));
+    const objetivo = base - (competencia ? 2 : 0);
+    return (
+      <article
+        key={key}
+        className={`roll-row ${editableStat ? `is-stat c-${editableStat}` : 'is-skill'}${reaction ? ' is-reaction' : ''}${competencia ? ' is-trained' : ''}`}
+        style={editableStat ? undefined : {
+          background: `linear-gradient(${reaction ? '180deg' : '90deg'}, var(--roll-${stats[0]}) 0%, var(--roll-${stats[0]}) 40%, color-mix(in srgb, var(--roll-${stats[0]}) 50%, var(--roll-${stats[1]})) 50%, var(--roll-${stats[1]}) 60%, var(--roll-${stats[1]}) 100%)`,
+        }}
+        title={`${editableStat
+          ? `Objetivo ${label}: 20 − 2 × ${atributos[editableStat]}`
+          : `Objetivo ${label}: 20 − ${stats.map((stat) => `${NOMBRES_ATTR[stat]} ${atributos[stat]}`).join(' − ')}`}${competencia ? ' − 2 por competencia' : ''}`}
+      >
+        <span className="roll-name">
+          {editableStat && <span className="sym roll-stat-symbol" aria-hidden="true">{SIMBOLOS_ATTR[editableStat]}</span>}
+          {label}
+        </span>
+        {editableStat ? (
+          <span className="roll-edit-value">
+            <Num
+              value={atributos[editableStat]}
+              onChange={(v) => setAtributos((p) => ({ ...p, [editableStat]: v }))}
+              label={`Stat ${label}`}
+            />
+          </span>
+        ) : (
+          <span className="roll-sources" aria-label={`Stats usados: ${stats.map((stat) => NOMBRES_ATTR[stat]).join(' y ')}`}>
+            {stats.map((stat, index) => (
+              <span className="roll-source-group" key={stat}>
+                <span className="roll-source">
+                  <span className="sym roll-source-symbol" aria-hidden="true">{SIMBOLOS_ATTR[stat]}</span>
+                  {NOMBRES_ATTR[stat]}
+                </span>
+                {index < stats.length - 1 && <span className="roll-join" aria-hidden="true">+</span>}
+              </span>
+            ))}
+          </span>
+        )}
+        <span className="roll-target skill-val calc" aria-label={`Objetivo ${label}: ${objetivo}`}>
+          {objetivo}
+        </span>
+        {!reaction && (
+          <label className="roll-comp">
+            <input
+              type="checkbox"
+              className="trained-check"
+              checked={competencia}
+              onChange={() => setCompetencias((p) => ({ ...p, [competenciaKey]: !p[competenciaKey] }))}
+              aria-label={`Competencia en ${label}`}
+            />
+          </label>
+        )}
+      </article>
+    );
+  };
 
   /* ---------- Arrastrar armas ---------- */
   const dropProps = (grupo: Grupo, i: number) => ({
@@ -284,7 +510,7 @@ export default function WotfFicha({ inicial, onChange }: { inicial: FichaData; o
   const txt = (k: 'nombre' | 'pronom' | 'clase' | 'raza') => ({ value: f[k], onChange: (e: { target: { value: string } }) => setF((p) => ({ ...p, [k]: e.target.value })) });
 
   return (
-    <div className="wotf-sheet">
+    <div className={`wotf-sheet${experimental ? ' is-experimental' : ''}`}>
       {/* ===================== Cabecera ===================== */}
       <header className="wotf-card header-card">
         <div className="header-grid">
@@ -305,16 +531,19 @@ export default function WotfFicha({ inicial, onChange }: { inicial: FichaData; o
         {/* ===================== Columna izquierda ===================== */}
         <div className="wotf-col">
           <section className="wotf-card acc-attr">
-            <h4 className="card-title">Atributos</h4>
-            <div className="attr-grid">
-              {ATRIBUTOS.map(({ key, sym }) => (
-                <div key={key} className={`attr-row c-${key}`}>
-                  <span className="attr-name"><span className="sym">{sym}</span>{key.toUpperCase()}</span>
-                  <Num value={atributos[key]} onChange={(v) => setAtributos((p) => ({ ...p, [key]: v }))} label={key.toUpperCase()} />
-                </div>
-              ))}
-            </div>
+            <h4 className="card-title">{experimental ? 'Recursos' : 'Atributos'}</h4>
+            {!experimental && (
+              <div className="attr-grid">
+                {ATRIBUTOS.map(({ key, sym }) => (
+                  <div key={key} className={`attr-row c-${key}`}>
+                    <span className="attr-name"><span className="sym">{sym}</span>{key.toUpperCase()}</span>
+                    <Num value={atributos[key]} onChange={(v) => setAtributos((p) => ({ ...p, [key]: v }))} label={key.toUpperCase()} />
+                  </div>
+                ))}
+              </div>
+            )}
 
+            <div className="formula-hint formula-badge">Rapidez: 5 + DES/2 + Bon</div>
             <div className="chips-row">
               <div className="chip chip-rapidez c-des" title={`Base ${rapidezBase} (según DES) + Bon ${rapidezBonus}`}>
                 <span className="chip-label"><span className="sym">↠</span>Rap</span>
@@ -323,19 +552,18 @@ export default function WotfFicha({ inicial, onChange }: { inicial: FichaData; o
               </div>
               <div className="chip chip-dado c-alm">
                 <span className="emoji">🎲</span><Num value={dado} onChange={setDado} label="Dado" className="num-sm" />
-                <span className="sym">▼</span><Num value={dadoBajo} onChange={setDadoBajo} label="Valor ▼" className="num-sm" />
+                <span className="sym">▼</span><span className="chip-label chip-loss-label">PERD</span>
+                <Num value={dadoBajo} onChange={setDadoBajo} label="Valor ▼" className="num-sm" />
               </div>
             </div>
-            <div className="formula-hint formula-badge">Rapidez: DES 1-2 → 5 · 3-4 → 6 · 5-6 → 7 + Bon</div>
-
             <div className="vital-horizontal">
               {vitales.map((v) => (
-                <div key={v.label} className="vital-item">
+                <div key={v.label} className={`vital-item ${v.label === 'Vida' ? 'vital-health' : 'vital-wp'}`}>
                   <span className="sym">{v.sym}</span>
+                  <span className="vital-label">{v.label === 'Vida' ? 'HP' : v.label}</span>
                   <Num value={v.val} onChange={v.set} label={v.label} className="num-sm" />
                   <span>/</span>
                   <span className="stat-max-val calc" title={`${v.label} máx = ${v.txt}`}>{v.max}</span>
-                  {v.extra}
                 </div>
               ))}
             </div>
@@ -344,25 +572,169 @@ export default function WotfFicha({ inicial, onChange }: { inicial: FichaData; o
             </div>
           </section>
 
-          <section className="wotf-card acc-salv">
-            <div className="card-title-between"><h4 className="card-title">Salvación</h4><span className="formula-hint">19 − STAT1 − STAT2</span></div>
-            <div className="salv-grid">
-              {SALVACIONES.map(([nombre, a, b]) => (
-                <div key={nombre} className="salv-tile" title={`19 − ${a.toUpperCase()} (${atributos[a]}) − ${b.toUpperCase()} (${atributos[b]})`}>
-                  <span>{nombre}</span>
-                  <span className="salv-calc-val calc">{19 - atributos[a] - atributos[b]}</span>
-                  <span className="salv-stats">{a.toUpperCase()} + {b.toUpperCase()}</span>
+          {experimental ? (
+            <section className="wotf-card acc-rolls grow">
+              <div className="roll-heading">
+                <h4 className="card-title">Tiradas</h4>
+              </div>
+              <div className="roll-legend" aria-label="Reglas para calcular el objetivo">
+                <span><strong>Stat</strong> 20 − (2 × valor)</span>
+                <span><strong>Habilidad</strong> 20 − stat A − stat B</span>
+                <span className="roll-competence-legend">
+                  <strong>Competencia</strong>
+                  <input type="checkbox" className="trained-check" disabled aria-hidden="true" />
+                  marcada: −2
+                </span>
+              </div>
+              <div className="roll-groups">
+                <section className="roll-group">
+                  <h5 className="roll-group-title">Stats</h5>
+                  <div className="roll-grid">
+                    {TIRADAS_STATS.map((key) => renderTirada(`stat_${key}`, NOMBRES_ATTR[key], [key], key))}
+                  </div>
+                </section>
+                <section className="roll-group">
+                  <h5 className="roll-group-title">Reacciones</h5>
+                  <div className="roll-grid roll-reactions-grid">
+                    {TIRADAS_REACCIONES.map(({ key, label, stats }) => renderTirada(key, label, stats, undefined, true))}
+                  </div>
+                </section>
+                <section className="roll-group">
+                  <h5 className="roll-group-title">Habilidades</h5>
+                  <div className="roll-grid">
+                    {TIRADAS_HABILIDADES.map(({ key, label, stats }) => renderTirada(key, label, stats))}
+                  </div>
+                </section>
+              </div>
+            </section>
+          ) : (
+            <>
+              <section className="wotf-card acc-salv">
+                <div className="card-title-between"><h4 className="card-title">Salvación</h4><span className="formula-hint">19 − STAT1 − STAT2</span></div>
+                <div className="salv-grid">
+                  {SALVACIONES.map(([nombre, a, b]) => (
+                    <div key={nombre} className="salv-tile" title={`19 − ${a.toUpperCase()} (${atributos[a]}) − ${b.toUpperCase()} (${atributos[b]})`}>
+                      <span>{nombre}</span>
+                      <span className="salv-calc-val calc">{19 - atributos[a] - atributos[b]}</span>
+                      <span className="salv-stats">{a.toUpperCase()} + {b.toUpperCase()}</span>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          </section>
+              </section>
 
-          <section className="wotf-card acc-skills grow">
-            <div className="card-title-between"><h4 className="card-title">Habilidades</h4><span className="formula-hint">19−STAT (×2 comp.)</span></div>
-            <div className="skills-grid">
-              <div className="skills-col">{HAB_IZQ.map(renderHabilidad)}</div>
-              <div className="skills-col">{HAB_DER.map(renderHabilidad)}</div>
-            </div>
+              <section className="wotf-card acc-skills grow">
+                <div className="card-title-between"><h4 className="card-title">Habilidades</h4><span className="formula-hint">19−STAT (×2 comp.)</span></div>
+                <div className="skills-grid">
+                  <div className="skills-col">{HAB_IZQ.map(renderHabilidad)}</div>
+                  <div className="skills-col">{HAB_DER.map(renderHabilidad)}</div>
+                </div>
+              </section>
+            </>
+          )}
+          <section className="wotf-card acc-photo">
+              <button type="button" className="photo-open-button" onClick={abrirEditorFoto} aria-label="Añadir o ajustar la foto del personaje">
+                <FotoPersonaje
+                  key={fotoUrl}
+                  url={fotoUrl}
+                  alt={`Foto de ${f.nombre || 'personaje'}`}
+                  className="photo-preview"
+                  emptyText="Añadir foto"
+                  position={posicionFotoActual}
+                />
+                <span>{fotoUrl ? 'Cambiar o ajustar foto' : 'Añadir foto'}</span>
+              </button>
+              {fotoEditorAbierto && (
+                <div className="wotf-photo-overlay" onMouseDown={(event) => event.target === event.currentTarget && cerrarEditorFoto(false)}>
+                  <section
+                    className="wotf-photo-dialog"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="wotf-photo-url-title"
+                    onKeyDown={(event) => { if (event.key === 'Escape') cerrarEditorFoto(false); }}
+                  >
+                    <header className="wotf-photo-dialog-header">
+                      <h3 id="wotf-photo-url-title">Foto del personaje</h3>
+                      <button type="button" onClick={() => cerrarEditorFoto(false)} aria-label="Cerrar">×</button>
+                    </header>
+                    <label className="photo-url-field">
+                      <span>URL de la foto</span>
+                      <input
+                        type="url"
+                        maxLength={500}
+                        value={fotoUrlTemporal}
+                        onChange={(event) => setFotoUrlTemporal(event.target.value)}
+                        placeholder="https://ejemplo.com/foto.jpg"
+                      />
+                    </label>
+                    <FotoPersonaje
+                      key={fotoUrlTemporal}
+                      url={fotoUrlTemporal}
+                      alt={`Vista previa de ${f.nombre || 'personaje'}`}
+                      className="photo-modal-preview"
+                      emptyText="Pega una URL para ver la foto"
+                      position={fotoUrlTemporal.trim() === fotoUrl ? posicionFotoActual : FOTO_CENTRADA}
+                    />
+                    <div className="wotf-photo-actions">
+                      {fotoUrlTemporal.trim() && (
+                        <button type="button" className="secondary" onClick={abrirAjusteFoto}>Ajustar imagen</button>
+                      )}
+                      <button type="button" className="secondary" onClick={() => cerrarEditorFoto(false)}>Cancelar</button>
+                      <button type="button" onClick={() => cerrarEditorFoto(true)}>Aplicar</button>
+                    </div>
+                  </section>
+                </div>
+              )}
+              {fotoAjusteAbierto && (
+                <div className="wotf-photo-overlay" onMouseDown={(event) => event.target === event.currentTarget && cerrarAjusteFoto(false)}>
+                  <section
+                    className="wotf-photo-dialog"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="wotf-photo-crop-title"
+                    onKeyDown={(event) => { if (event.key === 'Escape') cerrarAjusteFoto(false); }}
+                  >
+                    <header className="wotf-photo-dialog-header">
+                      <h3 id="wotf-photo-crop-title">Ajustar imagen</h3>
+                      <button type="button" onClick={() => cerrarAjusteFoto(false)} aria-label="Cerrar">×</button>
+                    </header>
+                    <div
+                      className="wotf-photo-viewport"
+                      role="img"
+                      aria-label="Arrastra la imagen para ajustar el encuadre. También puedes usar las flechas del teclado."
+                      tabIndex={0}
+                      onKeyDown={ajustarFotoTeclado}
+                      onPointerDown={iniciarArrastreFoto}
+                      ref={visorFotoRef}
+                    >
+                      <img
+                        key={fotoUrl}
+                        src={fotoUrl}
+                        alt=""
+                        draggable={false}
+                        referrerPolicy="no-referrer"
+                        style={{
+                          objectPosition: `${posicionFotoTemporalActual.x}% ${posicionFotoTemporalActual.y}%`,
+                          transform: `scale(${posicionFotoTemporalActual.zoom / 100})`,
+                          transformOrigin: `${posicionFotoTemporalActual.x}% ${posicionFotoTemporalActual.y}%`,
+                        }}
+                        onError={() => setFotoErrorAjuste(true)}
+                        onLoad={() => setFotoErrorAjuste(false)}
+                      />
+                    </div>
+                    {fotoErrorAjuste && <p className="wotf-photo-error" role="alert">No se pudo cargar la imagen desde esa URL.</p>}
+                    <p className="wotf-photo-help">Arrastra la imagen, usa las flechas o la rueda para ajustar el encuadre.</p>
+                    <div className="wotf-photo-zoom">
+                      <button type="button" onClick={() => setFotoPosicionTemporal((actual) => ({ ...actual, zoom: Math.max(100, actual.zoom - 10) }))} disabled={posicionFotoTemporalActual.zoom <= 100} aria-label="Reducir zoom">−</button>
+                      <span>{posicionFotoTemporalActual.zoom}%</span>
+                      <button type="button" onClick={() => setFotoPosicionTemporal((actual) => ({ ...actual, zoom: Math.min(300, actual.zoom + 10) }))} disabled={posicionFotoTemporalActual.zoom >= 300} aria-label="Aumentar zoom">+</button>
+                    </div>
+                    <div className="wotf-photo-actions">
+                      <button type="button" className="secondary" onClick={() => cerrarAjusteFoto(false)}>Cancelar</button>
+                      <button type="button" onClick={() => cerrarAjusteFoto(true)} disabled={fotoErrorAjuste}>Aplicar encuadre</button>
+                    </div>
+                  </section>
+                </div>
+              )}
           </section>
         </div>
 
@@ -444,7 +816,7 @@ export default function WotfFicha({ inicial, onChange }: { inicial: FichaData; o
                 </section>
 
                 <section className="wotf-card acc-notas grow">
-                  <h4 className="card-title">Notas y Perks</h4>
+                  <h4 className="card-title">Perks</h4>
                   <textarea className="notas-area" value={notas} onChange={(e) => setNotas(e.target.value)} />
                 </section>
               </div>
@@ -461,6 +833,11 @@ export default function WotfFicha({ inicial, onChange }: { inicial: FichaData; o
                 </div>
               </section>
             </div>
+
+            <section className="wotf-card acc-diary">
+              <h4 className="card-title">Diario</h4>
+              <textarea className="diario-area" value={diario} onChange={(e) => setDiario(e.target.value)} aria-label="Diario del personaje" />
+            </section>
           </div>
         </div>
       </div>

@@ -49,6 +49,7 @@ export default function Footer() {
 
       <div className="footer-bottom">
         <p>&copy; {new Date().getFullYear()} Rol Granada. Todos los derechos reservados.</p>
+        <a className="footer-project-link" href="#/wotf-inicio">Ir a Will of the Forge</a>
       </div>
     </footer>
   );

@@ -140,6 +140,7 @@
 }
 
 .wotf-site-footer {
+  position: relative;
   padding: 1rem;
   background: #571845;
   border-top: 2px solid #202020;
@@ -150,6 +151,24 @@
   text-align: center;
 }
 
+.wotf-footer-switch {
+  position: absolute;
+  top: 50%;
+  right: 0.75rem;
+  transform: translateY(-50%);
+  color: inherit;
+  font-size: 0.62rem;
+  text-decoration: none;
+  opacity: 0.45;
+  transition: opacity 0.15s ease;
+}
+
+.wotf-footer-switch:hover,
+.wotf-footer-switch:focus-visible {
+  opacity: 1;
+  text-decoration: underline;
+}
+
 @media (max-width: 800px) {
   .wotf-site .header-logo span {
     font-size: 1.5rem;
@@ -157,6 +176,17 @@
 }
 
 @media (max-width: 480px) {
+  .wotf-site-footer {
+    padding-bottom: 1.7rem;
+  }
+
+  .wotf-footer-switch {
+    top: auto;
+    right: 0.5rem;
+    bottom: 0.25rem;
+    transform: none;
+  }
+
   .wotf-site .header-logo-link::before {
     flex-basis: 46px;
     width: 46px;
