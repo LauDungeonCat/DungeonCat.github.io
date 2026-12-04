@@ -69,6 +69,7 @@ export default function MisPartidas() {
     const [partidaAFinalizar, setPartidaAFinalizar] = useState<Partida | null>(null);
     const [finalizando, setFinalizando] = useState(false);
     const [errorFinalizacion, setErrorFinalizacion] = useState<string | null>(null);
+    const [partidaFinalizada, setPartidaFinalizada] = useState<string | null>(null);
 
     const misPartidas = partidas.filter((partida) => partida.estado !== "finalizada" && (usuario?.partidasInscritasIds.includes(partida.id) || partida.dmId === usuario?.id));
     const indiceCampanaActiva = misPartidas.length ? campanaActiva % misPartidas.length : 0;
@@ -128,6 +129,7 @@ export default function MisPartidas() {
 
         function alPulsarTecla(event: KeyboardEvent) {
             if (event.key !== "Escape") return;
+            if (partidaFinalizada) return;
             // Si hay otra ventana abierta encima, Escape es para esa
             if (mostrarCrear || partidaEditando || partidaConAvisos || partidaAFinalizar) return;
             setCampanaAbiertaId(null);
@@ -138,7 +140,16 @@ export default function MisPartidas() {
             document.body.style.overflow = overflowPrevio;
             window.removeEventListener("keydown", alPulsarTecla);
         };
-    }, [modalAbierto, mostrarCrear, partidaEditando, partidaConAvisos, partidaAFinalizar]);
+    }, [modalAbierto, mostrarCrear, partidaEditando, partidaConAvisos, partidaAFinalizar, partidaFinalizada]);
+
+    useEffect(() => {
+        if (!partidaFinalizada) return;
+        function cerrarConEscape(event: KeyboardEvent) {
+            if (event.key === "Escape") setPartidaFinalizada(null);
+        }
+        window.addEventListener("keydown", cerrarConEscape);
+        return () => window.removeEventListener("keydown", cerrarConEscape);
+    }, [partidaFinalizada]);
 
     async function confirmarFinalizacion() {
         if (!partidaAFinalizar) return;
@@ -146,6 +157,7 @@ export default function MisPartidas() {
         setErrorFinalizacion(null);
         try {
             await finalizarPartida(partidaAFinalizar.id);
+            setPartidaFinalizada(partidaAFinalizar.titulo);
             setPartidaAFinalizar(null);
         } catch (cause) {
             setErrorFinalizacion(cause instanceof Error ? cause.message : "No se pudo finalizar la partida.");
@@ -247,7 +259,6 @@ export default function MisPartidas() {
                 </div>
             </div>
             {error && <p className="datos-error" role="alert">{error}</p>}
-            {errorFinalizacion && <p className="datos-error" role="alert">{errorFinalizacion}</p>}
             <AvisoDisponibilidad
                 disponibilidad={usuario?.disponibilidad}
                 sesiones={sesionesAgendadas.map((s) => ({ ...s, franja: s.franja as "manana" | "tarde" }))}
@@ -388,6 +399,17 @@ export default function MisPartidas() {
                             <button type="button" className="btn-rojo" disabled={finalizando} onClick={() => void confirmarFinalizacion()}>
                                 {finalizando ? "Finalizando…" : "Sí, finalizar"}
                             </button>
+                        </div>
+                    </section>
+                </div>
+            )}
+            {partidaFinalizada && (
+                <div className="finalizar-partida-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setPartidaFinalizada(null); }}>
+                    <section className="finalizar-partida-dialog" role="dialog" aria-modal="true" aria-labelledby="partida-finalizada-titulo">
+                        <h2 id="partida-finalizada-titulo">Partida finalizada</h2>
+                        <p role="status">La partida «{partidaFinalizada}» se ha finalizado correctamente.</p>
+                        <div>
+                            <button type="button" className="btn-rojo" onClick={() => setPartidaFinalizada(null)}>Aceptar</button>
                         </div>
                     </section>
                 </div>

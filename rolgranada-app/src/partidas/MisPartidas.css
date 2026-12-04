@@ -558,8 +558,57 @@
 	background: var(--state-error-bg);
 }
 
+.finalizar-partida-overlay {
+	position: fixed;
+	inset: 0;
+	z-index: 1200;
+	display: grid;
+	place-items: center;
+	padding: 1rem;
+	background: rgba(20, 20, 20, 0.55);
+}
+
+.finalizar-partida-dialog {
+	width: min(100%, 520px);
+	max-height: calc(100vh - 2rem);
+	overflow-y: auto;
+	border: 2px solid var(--border-neobrutal);
+	border-radius: 8px;
+	padding: 1.5rem;
+	background: var(--bg-card);
+	color: var(--text-primary);
+	box-shadow: 0 16px 50px rgba(0, 0, 0, 0.25);
+}
+
+.finalizar-partida-dialog h2 {
+	margin: 0 0 0.75rem;
+	color: var(--text-primary);
+	font-family: Georgia, "Times New Roman", serif;
+}
+
+.finalizar-partida-dialog > p {
+	margin: 0 0 1.25rem;
+	color: var(--text-secondary);
+	line-height: 1.5;
+}
+
+.finalizar-partida-dialog > p.datos-error {
+	margin-bottom: 1rem;
+	color: var(--state-error-text);
+}
+
+.finalizar-partida-dialog > div {
+	display: flex;
+	justify-content: flex-end;
+	gap: 0.75rem;
+}
+
 @media (max-width: 680px) {
 	.mis-partidas-barra { flex-wrap: wrap; }
 	.campana-modal-overlay { padding: 0.5rem; }
 	.campana-modal-dialog { max-height: calc(100vh - 1rem); }
+}
+
+@media (max-width: 520px) {
+	.finalizar-partida-dialog { padding: 1rem; }
 }

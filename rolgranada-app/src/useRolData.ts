@@ -223,14 +223,14 @@ export function useRolData() {
   }, [cargarDatos, channelId, profile?.id, sincronizarDatos]);
 
   const ejecutar = useCallback(
-    async (operacion: () => Promise<void>) => {
+    async (operacion: () => Promise<void>, mostrarErrorGlobal = true) => {
       setError(null);
       try {
         await operacion();
         await sincronizarDatos();
         window.dispatchEvent(new Event("rol-data-actualizado"));
       } catch (operationError) {
-        setError(mensajeError(operationError));
+        if (mostrarErrorGlobal) setError(mensajeError(operationError));
         throw operationError;
       }
     },
@@ -397,7 +397,7 @@ export function useRolData() {
     async (partidaId: string) => {
       await ejecutar(async () => {
         await featureRpc("finalizar_partida", { p_partida_id: partidaId });
-      });
+      }, false);
     },
     [ejecutar]
   );
