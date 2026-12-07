@@ -8,7 +8,7 @@ export interface FichaData {
   nombre: string; fotoUrl: string; fotoPosicion: FotoPosicion; pronom: string; clase: string; raza: string; nivel: number; xp: number;
   atributos: Record<AttrKey, number>;
   competencias: Record<string, boolean>;
-  rapidezBonus: number; dado: number; dadoBajo: number; vidaActual: number; wpActual: number;
+  rapidezBonus: number; dado: number; dadoBajo: number; vidaActual: number; wpActual: number; vidaBonus: number; wpBonus: number;
   armaduraSlots: number; inventario: Item[]; invBonus: number; dinero: { a: number; b: number; c: number };
   armas: Arma[]; banco: Arma[];
   recursoActual: number; recursoMax: number | null; limite: number | null; // null = valor por defecto
@@ -25,7 +25,7 @@ export const fichaVacia = (): FichaData => ({
   nombre: '', fotoUrl: '', fotoPosicion: { x: 50, y: 50, zoom: 100 }, pronom: '', clase: 'Guerrero', raza: 'Ninguna', nivel: 1, xp: 0,
   atributos: { fue: 1, des: 1, per: 1, int: 1, pro: 1, alm: 1 },
   competencias: {},
-  rapidezBonus: 0, dado: 0, dadoBajo: 0, vidaActual: 0, wpActual: 0,
+  rapidezBonus: 0, dado: 0, dadoBajo: 0, vidaActual: 0, wpActual: 0, vidaBonus: 0, wpBonus: 0,
   armaduraSlots: 0, inventario: Array.from({ length: 12 }, () => ({ nombre: '', slots: 0 })), invBonus: 0, dinero: { a: 0, b: 0, c: 0 },
   armas: Array.from({ length: 4 }, armaVacia), banco: [],
   recursoActual: 0, recursoMax: null, limite: null,
@@ -49,6 +49,8 @@ export function normalizar(d: Partial<FichaData> | null): FichaData {
       zoom: dentroDelRango(posicion?.zoom, 100, 300, v.fotoPosicion.zoom),
     },
     diario: typeof d?.diario === 'string' ? d.diario : v.diario,
+    vidaBonus: typeof d?.vidaBonus === 'number' && Number.isFinite(d.vidaBonus) ? d.vidaBonus : v.vidaBonus,
+    wpBonus: typeof d?.wpBonus === 'number' && Number.isFinite(d.wpBonus) ? d.wpBonus : v.wpBonus,
     atributos: { ...v.atributos, ...d?.atributos },
     inventario: Array.from({ length: 12 }, (_, i) => ({ ...v.inventario[i], ...(inventario?.[i] ?? {}) })),
     dinero: { ...v.dinero, ...d?.dinero },

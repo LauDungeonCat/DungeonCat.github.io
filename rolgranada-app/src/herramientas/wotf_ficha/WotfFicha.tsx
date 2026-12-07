@@ -209,6 +209,8 @@ export default function WotfFicha({ inicial, onChange, experimental = false }: {
   const [dadoBajo, setDadoBajo] = campo('dadoBajo');
   const [vidaActual, setVidaActual] = campo('vidaActual');
   const [wpActual, setWpActual] = campo('wpActual');
+  const [vidaBonus, setVidaBonus] = campo('vidaBonus');
+  const [wpBonus, setWpBonus] = campo('wpBonus');
   const [armaduraSlots, setArmaduraSlots] = campo('armaduraSlots');
   const [inventario, setInventario] = campo('inventario');
   const [invBonus, setInvBonus] = campo('invBonus');
@@ -336,6 +338,8 @@ export default function WotfFicha({ inicial, onChange, experimental = false }: {
   const F = RAZAS[f.raza] ?? RAZAS.Ninguna;
   const recurso = CLASES[f.clase] ?? 'Recursos';
   const voluntad = atributos.pro;
+  const bonoVida = vidaBonus ?? 0;
+  const bonoWp = wpBonus ?? 0;
   const rapidezBase = 5 + Math.floor(atributos.des / 2);
   const invMax = 6 + atributos.fue + invBonus;
   const slotsArmas = suma(armas.map((a) => a.t));
@@ -343,8 +347,8 @@ export default function WotfFicha({ inicial, onChange, experimental = false }: {
   const invLleno = totalSlots > invMax;
 
   const vitales = [
-    { sym: '❤', label: 'Vida', val: vidaActual, set: setVidaActual, max: F.vida(atributos.fue, voluntad, nivel), txt: experimental ? F.vidaTxt.replaceAll('PRO', 'VOL') : F.vidaTxt },
-    { sym: '⛉', label: 'WP', val: wpActual, set: setWpActual, max: F.wp(voluntad, atributos.fue, armaduraSlots), txt: experimental ? F.wpTxt.replaceAll('PRO', 'VOL') : F.wpTxt,
+    { sym: '❤', label: 'Vida', shortLabel: 'HP', val: vidaActual, set: setVidaActual, bonus: bonoVida, setBonus: setVidaBonus, max: F.vida(atributos.fue, voluntad, nivel) + bonoVida, txt: experimental ? F.vidaTxt.replaceAll('PRO', 'VOL') : F.vidaTxt },
+    { sym: '⛉', label: 'WP', shortLabel: 'WP', val: wpActual, set: setWpActual, bonus: bonoWp, setBonus: setWpBonus, max: F.wp(voluntad, atributos.fue, armaduraSlots) + bonoWp, txt: experimental ? F.wpTxt.replaceAll('PRO', 'VOL') : F.wpTxt,
     },
   ];
 
@@ -560,16 +564,20 @@ export default function WotfFicha({ inicial, onChange, experimental = false }: {
             <div className="vital-horizontal">
               {vitales.map((v) => (
                 <div key={v.label} className={`vital-item ${v.label === 'Vida' ? 'vital-health' : 'vital-wp'}`}>
-                  <span className="sym">{v.sym}</span>
-                  <span className="vital-label">{v.label === 'Vida' ? 'HP' : v.label}</span>
+                  <span className="sym" aria-hidden="true">{v.sym}</span>
+                  <span className="vital-label">{v.shortLabel}</span>
                   <Num value={v.val} onChange={v.set} label={v.label} className="num-sm" />
                   <span>/</span>
-                  <span className="stat-max-val calc" title={`${v.label} máx = ${v.txt}`}>{v.max}</span>
+                  <span className="stat-max-val calc" title={`${v.label} máx = ${v.txt} + bonificación (${v.bonus})`}>{v.max}</span>
+                  <label className="vital-bonus" title={`Bonificación de ${v.shortLabel}`}>
+                    <span aria-hidden="true">+</span>
+                    <Num value={v.bonus} onChange={v.setBonus} label={`Bonificación de ${v.shortLabel}`} className="num-sm" />
+                  </label>
                 </div>
               ))}
             </div>
             <div className="formula-lines">
-              {vitales.map((v) => <span key={v.label}><span className="sym">{v.sym}</span> Máx: {v.txt}</span>)}
+              {vitales.map((v) => <span key={v.label}><span className="sym">{v.sym}</span> Máx: {v.txt} + Bon.</span>)}
             </div>
           </section>
 
@@ -746,12 +754,12 @@ export default function WotfFicha({ inicial, onChange, experimental = false }: {
               <table className="armas-table">
                 <colgroup><col className="col-nombre" /><col className="col-t" /><col className="col-dano" /><col className="col-q" /><col /></colgroup>
                 <thead>
-                  <tr>{cabeceraArmas('Armas mágicas', <span className="slots-tag" title="Slots que ocupan las armas">Slots · {slotsArmas}</span>)}</tr>
+                  <tr>{cabeceraArmas('Armas', <span className="slots-tag" title="Slots que ocupan las armas">Slots · {slotsArmas}</span>)}</tr>
                 </thead>
                 <tbody>{armas.map((a, i) => filaArma(a, i, 'equipada'))}</tbody>
                 <tbody>
                   <tr className={`banco-head${over?.grupo === 'banco' && over.i === 0 ? ' is-over-head' : ''}`} {...dropProps('banco', 0)}>
-                    {cabeceraArmas('Banco de Armas', <span className="slots-tag slots-tag-off" title="Las armas del banco no ocupan slots del inventario">Tamaño</span>)}
+                    {cabeceraArmas('Armas Guardadas', <span className="slots-tag slots-tag-off" title="Las armas del banco no ocupan slots del inventario">Tamaño</span>)}
                   </tr>
                   {banco.map((a, i) => filaArma(a, i, 'banco'))}
                   <tr className={`banco-drop${over?.grupo === 'banco' && over.i === banco.length ? ' is-over' : ''}`} {...dropProps('banco', banco.length)}>
@@ -808,7 +816,7 @@ export default function WotfFicha({ inicial, onChange, experimental = false }: {
                         <Num value={recursoMax} defecto={3 * nivel} onChange={setRecursoMax} label={`${recurso} máximos`} className="num-sm" />
                       </label>
                       <label className="casting-limit">
-                        <span>Límite / Acción</span>
+                        <span>Máx/Acción</span>
                         <Num value={limite} defecto={3} onChange={setLimite} label="Límite por acción" className="num-sm" />
                       </label>
                     </div>
