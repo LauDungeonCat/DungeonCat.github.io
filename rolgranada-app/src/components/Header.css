@@ -430,6 +430,12 @@
   }
 }
 
+@media (max-width: 680px) {
+  .header-notification-count {
+    display: none;
+  }
+}
+
 @media (max-width: 360px) {
   .main-header {
     column-gap: 0.35rem;
