@@ -10,7 +10,7 @@ const T = {
     rgBtn: "Abrir Rol Granada",
     tfgT: "Trabajo de Fin de Grado",
     tfg: "Explora una aplicación creativa de la inteligencia artificial generativa en un juego de rol de escritura. Combina desarrollo de software, experimentación tecnológica y diseño de experiencias interactivas.",
-    tfgBtn: "Abrir el TFG", tfgTech: "HTML · CSS · JavaScript · Vercel · API de OpenAI",
+    tfgTech: "HTML · CSS · JavaScript · Vercel · API de OpenAI",
     printCV: "Imprimir CV", cvRole: "Ingeniera informática y diseñadora de juegos", cvProfT: "Perfil",
     cvRg: "Web para la comunidad rolera de Granada: campañas, disponibilidad, sesiones y notificaciones, con trigger warnings. React, TypeScript y Supabase.",
     cvTfg: "IA generativa en un juego de rol de escritura. Web estática con Vercel y API de OpenAI.",
@@ -23,7 +23,29 @@ const T = {
     d4: "Sin IA en procesos creativos", d5: "Aprendizaje Basado en Juegos", d6: "Gamificación",
     edu: "Formación", eduT: "Grado en Ingeniería Informática",
     langs: "Idiomas", langList: "Español: nativo\nInglés: B1, Escuela Oficial de Idiomas de Motril (2020)\nFrancés: básico",
-    mail: "Correo", phone: "Teléfono", talk: "¡Hablemos!", bye: "Gracias por pasar por aquí. ¡Que rueden buenos dados!", closeBook: "volver a la portada"
+    mail: "Correo", phone: "Teléfono",
+    workWithMe: "Trabaja conmigo",
+    linkedinText: "Mira mi perfil de LinkedIn.",
+    channelIntro: "Tengo un canal de rol, puedes verlo",
+    channelLink: "aquí",
+    collabInvite: "¡Escríbeme para reseñas y colaboraciones!",
+    layoutText: "Hago trabajo de maquetación, puedes ver ejemplos en mis juegos.",
+    workOpen: "Escríbeme un mensaje",
+    contactFormTitle: "Escríbeme",
+    contactClose: "Cerrar formulario",
+    formName: "Nombre",
+    formNameRequired: "Escribe tu nombre.",
+    placeholderName: "Ej.: Laura",
+    formSubject: "Asunto",
+    formSubjectRequired: "Escribe el asunto.",
+    placeholderSubject: "Ej.: Propuesta de colaboración",
+    formEmail: "Tu correo",
+    placeholderEmail: "nombre@ejemplo.com",
+    formMessage: "Mensaje",
+    formMessageRequired: "Escribe un mensaje.",
+    placeholderMessage: "Cuéntame un poco más...",
+    formSend: "Abrir correo para enviar",
+    bye: "Gracias por pasar por aquí. ¡Que rueden buenos dados!", closeBook: "volver a la portada"
   },
   en: {
     coverSub: "TTRPG + WEB", tap: "tap to open\nor grab and slide",
@@ -36,7 +58,7 @@ const T = {
     rgBtn: "Open Rol Granada",
     tfgT: "Bachelor's thesis",
     tfg: "Explores a creative use of generative AI in a writing role-playing game. It combines software development, technological experimentation and interactive experience design.",
-    tfgBtn: "Open the thesis project", tfgTech: "HTML · CSS · JavaScript · Vercel · OpenAI API",
+    tfgTech: "HTML · CSS · JavaScript · Vercel · OpenAI API",
     printCV: "Print CV", cvRole: "Computer engineer and game designer", cvProfT: "Profile",
     cvRg: "Website for the Granada tabletop RPG community: campaigns, availability, sessions and notifications, with trigger warnings. React, TypeScript and Supabase.",
     cvTfg: "Generative AI in a writing role-playing game. Static website with Vercel and the OpenAI API.",
@@ -49,7 +71,29 @@ const T = {
     d4: "No AI in creative processes", d5: "Game-Based Learning", d6: "Gamification",
     edu: "Education", eduT: "Degree in Computer Engineering",
     langs: "Languages", langList: "Spanish: native\nEnglish: B1, Escuela Oficial de Idiomas de Motril (2020)\nFrench: basic",
-    mail: "Email", phone: "Phone", talk: "Let's talk!", bye: "Thanks for stopping by. May your dice roll high!", closeBook: "back to cover"
+    mail: "Email", phone: "Phone",
+    workWithMe: "Work with me",
+    linkedinText: "Take a look at my LinkedIn profile.",
+    channelIntro: "I have an RPG channel; you can watch it",
+    channelLink: "here",
+    collabInvite: "Message me about reviews and collaborations!",
+    layoutText: "I do layout work; see examples in my games.",
+    workOpen: "Send me a message",
+    contactFormTitle: "Write me a message",
+    contactClose: "Close form",
+    formName: "Name",
+    formNameRequired: "Enter your name.",
+    placeholderName: "e.g. Laura",
+    formSubject: "Subject",
+    formSubjectRequired: "Enter a subject.",
+    placeholderSubject: "e.g. Collaboration proposal",
+    formEmail: "Your email",
+    placeholderEmail: "name@example.com",
+    formMessage: "Message",
+    formMessageRequired: "Enter a message.",
+    placeholderMessage: "Tell me a little more...",
+    formSend: "Continue to email",
+    bye: "Thanks for stopping by. May your dice roll high!", closeBook: "back to cover"
   }
 };
 
@@ -86,6 +130,11 @@ function fit() {
 function setLang(l) {
   document.documentElement.lang = l;
   $$("[data-i18n]").forEach(el => { el.textContent = T[l][el.dataset.i18n]; });
+  $("#closeContact").setAttribute("aria-label", T[l].contactClose);
+  $("#contactName").placeholder = T[l].placeholderName;
+  $("#contactSubject").placeholder = T[l].placeholderSubject;
+  $("#contactEmail").placeholder = T[l].placeholderEmail;
+  $("#contactMessage").placeholder = T[l].placeholderMessage;
   $("#lc").textContent = l === "es" ? "EN" : "ES";
   const lt = l === "es" ? "Switch to English" : "Cambiar a español";
   $("#lang").title = lt; $("#lang").setAttribute("aria-label", lt);
@@ -309,8 +358,36 @@ $$("#tabs button,.tab").forEach(b => {
   b.addEventListener("click", open);
   b.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
 });
-document.addEventListener("keydown", e => {
+const contactDialog = $("#contactDialog"), contactForm = $("#contactForm");
+const openContactForm = () => {
+  contactDialog.showModal();
+  contactDialog.classList.add("is-opening");
+};
+document.addEventListener("click", e => {
+  const trigger = e.target instanceof Element ? e.target.closest("[data-open-contact]") : null;
+  if (!trigger) return;
   if (root.classList.contains("flat")) return;
+  e.preventDefault();
+  openContactForm();
+});
+$("#closeContact").addEventListener("click", () => contactDialog.close());
+contactDialog.addEventListener("close", () => contactDialog.classList.remove("is-opening"));
+contactDialog.addEventListener("click", e => { if (e.target === contactDialog) contactDialog.close(); });
+contactForm.addEventListener("input", e => { if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) e.target.setCustomValidity(""); });
+contactForm.addEventListener("submit", e => {
+  e.preventDefault();
+  const nameField = contactForm.elements.namedItem("name"), subjectField = contactForm.elements.namedItem("subject"), emailField = contactForm.elements.namedItem("email"), messageField = contactForm.elements.namedItem("message");
+  const name = nameField.value.trim(), subjectText = subjectField.value.trim(), email = emailField.value.trim(), message = messageField.value.trim();
+  nameField.setCustomValidity(name ? "" : T[root.lang].formNameRequired);
+  subjectField.setCustomValidity(subjectText ? "" : T[root.lang].formSubjectRequired);
+  messageField.setCustomValidity(message ? "" : T[root.lang].formMessageRequired);
+  if (!contactForm.reportValidity()) return;
+  const subject = encodeURIComponent(`[WEB] ${subjectText}`);
+  const body = encodeURIComponent(`${name}\n${email}\n\n${message}`);
+  window.location.href = `mailto:lau.ra.dungeoncat@gmail.com?subject=${subject}&body=${body}`;
+});
+document.addEventListener("keydown", e => {
+  if (contactDialog.open || root.classList.contains("flat")) return;
   if (e.key === "ArrowRight") go(step + inc());
   if (e.key === "ArrowLeft") go(step - inc());
 });
