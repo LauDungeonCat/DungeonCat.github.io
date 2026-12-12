@@ -9,13 +9,13 @@ const T = {
     rg: "Proyecto personal para la comunidad de juegos de rol de Granada. Es una web donde se buscan y se crean campañas, se pide unirse a ellas, cada jugador marca su disponibilidad y el director de juego fija las sesiones. Avisa con notificaciones y permite indicar trigger warnings, con líneas y velos, para hablar de los límites de cada mesa.",
     rgBtn: "Abrir Rol Granada",
     tfgT: "Trabajo de Fin de Grado",
-    tfg: "Explora una aplicación creativa de la inteligencia artificial generativa en un juego de rol de escritura. Combina desarrollo de software, experimentación tecnológica y diseño de experiencias interactivas.",
-    tfgTech: "HTML · CSS · JavaScript · Vercel · API de OpenAI",
+    tfg: "Explora una aplicación creativa de la inteligencia artificial generativa en un juego de rol de escritura. Combina desarrollo de software, experimentación tecnológica y diseño de experiencias interactivas. El TFG dio lugar al prototipo El Diario del Héroe y al juego final Diario del Dragón.",
+    tfgTech: "HTML · CSS · JavaScript · Vercel · API de OpenAI", tfgBtn: "Ver el TFG",
     printCV: "Imprimir CV", cvRole: "Ingeniera informática y diseñadora de juegos", cvProfT: "Perfil",
     cvRg: "Web para la comunidad rolera de Granada: campañas, disponibilidad, sesiones y notificaciones, con trigger warnings. React, TypeScript y Supabase.",
     cvTfg: "IA generativa en un juego de rol de escritura. Web estática con Vercel y API de OpenAI.",
     cvGames: "Juegos de rol de mi diseño, publicados en itch.io o con página propia.",
-    gamesIntro: "Mis juegos están en itch.io o tienen su propia página.", allGames: "Ver todos mis juegos",
+    gamesIntro: "Mis juegos están en itch.io y DrivethruRPG.", allGames: "Ver todos mis juegos",
     about1: "Soy graduada en Ingeniería Informática por la Universidad de Granada, con la especialización en Sistemas de Información. Diseño juegos por afición y por su potencial educativo.",
     about2: "Me gusta trabajar en equipo y contribuir a que el ambiente sea cómodo y colaborativo. Quiero seguir desarrollándome en informática, diseño de juegos y educación.",
     skills: "Programación y herramientas", design: "Diseño de juegos",
@@ -57,13 +57,13 @@ const T = {
     rg: "A personal project for the tabletop RPG community in Granada. It's a website to find and create campaigns, ask to join them, mark your availability, and let the game master set the sessions. It sends notifications and lets each table state trigger warnings, with lines and veils, to talk about their limits.",
     rgBtn: "Open Rol Granada",
     tfgT: "Bachelor's thesis",
-    tfg: "Explores a creative use of generative AI in a writing role-playing game. It combines software development, technological experimentation and interactive experience design.",
-    tfgTech: "HTML · CSS · JavaScript · Vercel · OpenAI API",
+    tfg: "Explores a creative use of generative AI in a writing role-playing game. It combines software development, technological experimentation and interactive experience design. The thesis led to the El Diario del Héroe prototype and the final game Diario del Dragón.",
+    tfgTech: "HTML · CSS · JavaScript · Vercel · OpenAI API", tfgBtn: "View the thesis project",
     printCV: "Print CV", cvRole: "Computer engineer and game designer", cvProfT: "Profile",
     cvRg: "Website for the Granada tabletop RPG community: campaigns, availability, sessions and notifications, with trigger warnings. React, TypeScript and Supabase.",
     cvTfg: "Generative AI in a writing role-playing game. Static website with Vercel and the OpenAI API.",
     cvGames: "Tabletop RPGs of my own design, published on itch.io or with their own page.",
-    gamesIntro: "My games are on itch.io or have their own page.", allGames: "See all my games",
+    gamesIntro: "My games are on itch.io and DrivethruRPG.", allGames: "See all my games",
     about1: "I hold a degree in Computer Engineering from the University of Granada, specializing in Information Systems. I design games as a hobby and for their educational potential.",
     about2: "I like working in a team and helping keep the atmosphere comfortable and collaborative. I want to keep growing in computing, game design and education.",
     skills: "Programming and tools", design: "Game design",
@@ -188,6 +188,11 @@ let step = 0; // móvil: cara visible · escritorio: cara derecha del pliego (pa
 const inc = () => (mq.matches ? 1 : 2);
 const maxStep = () => (mq.matches ? NF - 1 : NF);
 const norm = t => { t = Math.max(0, Math.min(maxStep(), t)); return mq.matches ? t : 2 * Math.ceil(t / 2); };
+let pageSequence = 0, advancingSequence = false;
+const cancelPageSequence = () => {
+  clearInterval(pageSequence);
+  pageSequence = 0;
+};
 
 function render() {
   const f = Math.ceil(step / 2);
@@ -228,7 +233,26 @@ function track(ms) {
     raf = performance.now() < until ? requestAnimationFrame(tick) : 0;
   });
 }
-const go = t => { const n = norm(t); if (n !== step) { step = n; render(); } };
+const go = t => {
+  if (!advancingSequence) cancelPageSequence();
+  const n = norm(t); if (n !== step) { step = n; render(); }
+};
+const goSequence = t => {
+  cancelPageSequence();
+  const target = norm(t); if (target === step) return;
+  const dir = Math.sign(target - step);
+  const advance = () => {
+    if (step === target) {
+      cancelPageSequence();
+      return;
+    }
+    advancingSequence = true;
+    go(step + dir * inc());
+    advancingSequence = false;
+  };
+  advance();
+  if (step !== target) pageSequence = setInterval(advance, 100);
+};
 
 // lectura continua: se construye al activarla, copiando las páginas del libro
 const flatEl = document.createElement("div"); flatEl.id = "flat";
@@ -354,7 +378,7 @@ $("#prev").addEventListener("click", () => go(step - inc()));
 $("#next").addEventListener("click", () => go(step + inc()));
 $("#close").addEventListener("click", () => go(0));
 $$("#tabs button,.tab").forEach(b => {
-  const open = () => { const f = tabFaces[b.dataset.page]; if (f) go(f[0]); };
+  const open = () => { const f = tabFaces[b.dataset.page]; if (f) goSequence(f[0]); };
   b.addEventListener("click", open);
   b.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
 });
